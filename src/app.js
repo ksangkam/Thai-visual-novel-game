@@ -82,8 +82,8 @@ function renderStage(scene, dialogue) {
   const focusCharacter = speaker === 'narrator' && scene.sceneId === 'scene02' ? 'khunchang' : speaker;
   const backgroundPath = scene.backgroundPath || `assets/backgrounds/scenes/${scene.background}.webp`;
   const featuredPath = scene.eventCG ? `assets/backgrounds/cg/${scene.eventCG}.webp` : backgroundPath;
-  const showSprites = !scene.eventCG && scene.sceneId !== 'scene06';
-  const fitCharacterFrame = ['scene02', 'scene04', 'scene07'].includes(scene.sceneId);
+  const showSprites = !scene.eventCG;
+  const fitCharacterFrame = ['scene02', 'scene04', 'scene06', 'scene07'].includes(scene.sceneId);
   const actorIds = scene.characters.filter((id) => id !== 'phlai_ngam' || scene.sceneOrder > 1);
   const actorLayout = actorIds.length === 2 ? 'two-actors' : actorIds.length === 1 ? 'one-actor' : 'three-actors';
   return `<div class="scene-art ${scene.eventCG ? 'has-event-cg' : ''} ${fitCharacterFrame ? 'fit-character-frame' : ''} ${scene.sceneId === 'scene02' ? 'scene-focus-scene02' : ''}">
