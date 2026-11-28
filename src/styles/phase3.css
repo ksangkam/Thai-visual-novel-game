@@ -62,7 +62,7 @@ h1, h2, h3, p { margin-top: 0; }
 
 /* Visual novel stage: full composition stays visible; blurred art fills the side bars. */
 .story-screen { min-height: 100svh; display: grid; grid-template-rows: minmax(360px,1fr) auto 54px; position: relative; background: var(--night); }
-.scene-art { min-height: 360px; position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; background: #172235; }
+.scene-art { min-height: 360px; position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; container-type: size; background: #172235; }
 .scene-backdrop { position: absolute; z-index: -1; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(20px) brightness(.55) saturate(.78); transform: scale(1.04); }
 .scene-image { position: absolute; z-index: 1; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
 .scene-image.background-image { z-index: 1; }
@@ -83,7 +83,8 @@ h1, h2, h3, p { margin-top: 0; }
 .one-actor .stage-character { grid-column: 1; }
 .two-actors .stage-character { width: min(43vw,440px); }
 .stage-character:not(.is-speaking) { filter: drop-shadow(0 12px 18px rgba(4,9,15,.5)) brightness(.77); }
-.stage-character.is-speaking { transform: translateY(-3px); }
+.stage-character:not(.is-speaking):not(.is-background) { opacity: .72; transform: scale(.97); }
+.stage-character.is-speaking { z-index: 5; opacity: 1; filter: drop-shadow(0 16px 24px rgba(4,9,15,.62)) brightness(1.08) saturate(1.12); transform: translateY(-7px) scale(1.045); transform-origin: center bottom; animation: speaker-arrive .42s cubic-bezier(.2,.8,.25,1) both, speaker-breathe 3.6s ease-in-out .42s infinite; }
 .stage-character.is-background { z-index: 1; width: min(28vw,320px); opacity: .78; filter: drop-shadow(0 9px 14px rgba(4,9,15,.38)) brightness(.72); }
 .scene-credit { position: absolute; z-index: 6; right: 22px; top: 75px; max-width: min(42%,520px); color: rgba(255,245,221,.88); font-size: 11px; line-height: 1.5; text-align: right; text-shadow: 0 2px 6px #121a28; }
 .scene-credit i { display: inline-block; width: 4px; height: 4px; margin: 0 7px 2px; background: var(--gold); border-radius: 50%; }
@@ -93,12 +94,37 @@ h1, h2, h3, p { margin-top: 0; }
 .story-progress { display: flex; justify-content: space-between; align-items: center; gap: 18px; color: #c8c2b3; font-size: 11px; margin: 0 4px 10px; }
 .progress-rail { height: 2px; background: rgba(232,214,164,.22); flex: 1; }
 .progress-rail span { display: block; height: 100%; background: var(--gold); transition: width .25s ease; }
-.dialogue-panel { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; min-height: 158px; padding: 26px clamp(58px,9vw,120px); color: #f4ead6; text-align: center; cursor: pointer; background: #211916; border: 17px solid transparent; border-image-source: url('../../public/assets/ui/dialogue-box-frame.svg'); border-image-slice: 38 48 fill; border-image-width: 17px 24px; border-image-repeat: stretch; }
+.dialogue-panel { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; min-height: 158px; height: auto; padding: 30px clamp(58px,9vw,120px) 38px; color: #f4ead6; text-align: center; cursor: pointer; background: #211916; border: 17px solid transparent; border-image-source: url('../../public/assets/ui/dialogue-box-frame.svg'); border-image-slice: 38 48 fill; border-image-width: 17px 24px; border-image-repeat: stretch; animation: dialogue-arrive .3s ease-out both; }
 .dialogue-ornament { position: absolute; left: clamp(25px,4vw,52px); top: 50%; transform: translateY(-50%); color: #d8b56e; font: 38px 'Pridi',serif; }
-.speaker-name { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: inline-flex; justify-content: center; align-items: center; min-width: 110px; margin: 0; padding: 5px 18px; text-align: center; font-size: 14px; font-weight: 600; color: #f5e7c3; background: #5d2028; clip-path: polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%); }
-.dialogue-text { display: block; max-width: 78ch; margin: 0 auto; font-size: clamp(16px,1.65vw,21px); line-height: 1.65; text-align: center; color: #fff8e9; }
+.dialogue-content { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 7px; width: 100%; max-width: 78ch; animation: text-arrive .34s ease-out both; }
+.speaker-name { position: static; transform: none; display: inline-flex; justify-content: center; align-items: center; flex: none; min-width: 110px; max-width: 100%; margin: 0; padding: 5px 18px; text-align: center; font-size: 14px; line-height: 1.35; font-weight: 600; color: #f5e7c3; background: #5d2028; border: 1px solid rgba(243,208,133,.55); border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.dialogue-text { display: block; max-width: 100%; margin: 0; font-size: clamp(16px,1.65vw,21px); line-height: 1.65; text-align: center; overflow-wrap: anywhere; color: #fff8e9; }
 .dialogue-hint { position: absolute; right: clamp(25px,4vw,52px); bottom: 17px; display: flex; gap: 8px; align-items: center; color: #d3c7ad; font-size: 11px; white-space: nowrap; }
 .dialogue-hint b { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid rgba(240,217,158,.55); color: #ecd59a; font-size: 14px; font-weight: 400; }
+
+/* Softer controls and restrained motion for active story beats. */
+.button, .icon-button, .choice-option, .quiz-option, .chapter-link, .story-controls > button, .scene-dot { border-radius: 999px; transition: transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s ease, background-color .2s ease, border-color .2s ease, color .2s ease; }
+.icon-button { overflow: hidden; }
+.choice-option, .quiz-option { border-radius: 15px; }
+.choice-option > span, .quiz-option > span { border-radius: 50%; }
+.chapter-link { border-radius: 14px; }
+.scene-dot { width: 8px; height: 8px; }
+.button:hover:not(:disabled), .icon-button:hover:not(:disabled), .choice-option:hover:not(:disabled), .quiz-option:hover:not(:disabled), .chapter-link:hover, .story-controls > button:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.18); }
+.choice-option:active:not(:disabled), .quiz-option:active:not(:disabled), .button:active:not(:disabled), .icon-button:active:not(:disabled) { transform: translateY(1px) scale(.985); }
+.scene-dot.active { box-shadow: 0 0 0 4px rgba(216,181,110,.16); }
+.scene-art { animation: scene-arrive .48s ease-out both; }
+@keyframes speaker-arrive { from { opacity: .78; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: translateY(-7px) scale(1.045); } }
+@keyframes speaker-breathe { 0%,100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+@keyframes dialogue-arrive { from { opacity: .82; } to { opacity: 1; } }
+@keyframes text-arrive { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scene-arrive { from { opacity: .88; } to { opacity: 1; } }
+
+/* Scene 02 sprites share the exact contained image frame and get a stronger focus cue. */
+.fit-character-frame .character-stage { inset: 50% auto auto 50%; width: min(100cqw, 179.17cqh); height: auto; aspect-ratio: 43 / 24; transform: translate(-50%,-50%); }
+.scene-focus-scene02 .stage-character:not(.is-speaking) { opacity: .32; filter: drop-shadow(0 8px 14px rgba(4,9,15,.42)) brightness(.52) saturate(.62); transform: scale(.93); }
+.scene-focus-scene02 .stage-character.is-speaking { z-index: 6; opacity: 1; filter: drop-shadow(0 10px 17px rgba(12,8,10,.62)) drop-shadow(0 0 16px rgba(239,199,115,.56)) brightness(1.12) saturate(1.18); transform: translateY(-10px) scale(1.13); animation: scene02-focus-arrive .42s cubic-bezier(.2,.8,.25,1) both, speaker-breathe 3.6s ease-in-out .42s infinite; }
+.scene-focus-scene02 .stage-character.is-background.is-speaking { z-index: 6; width: min(31vw,360px); }
+@keyframes scene02-focus-arrive { from { opacity: .72; transform: translateY(14px) scale(1.02); } to { opacity: 1; transform: translateY(-10px) scale(1.13); } }
 
 /* Chapter comprehension choices */
 .choice-sheet { display: grid; grid-template-columns: minmax(190px,.85fr) 1.45fr; gap: 10px 26px; padding: 20px 26px; background: #f1e7d1; color: var(--ink); border-top: 3px solid var(--gold); box-shadow: 0 -10px 42px rgba(9,13,20,.16); }
@@ -199,7 +225,7 @@ h1, h2, h3, p { margin-top: 0; }
   .two-actors .stage-character { width: min(43vw,380px); }
   .scene-credit { top: 65px; right: 14px; max-width: 52%; font-size: 10px; }
   .story-lower { width: calc(100% - 24px); }
-  .dialogue-panel { min-height: 148px; padding: 26px 55px; }
+  .dialogue-panel { min-height: 148px; padding: 24px 55px 40px; }
   .dialogue-ornament { left: 22px; font-size: 29px; }
   .speaker-name { min-width: 100px; font-size: 13px; }
   .dialogue-text { font-size: 16px; }
@@ -242,9 +268,11 @@ h1, h2, h3, p { margin-top: 0; }
   .two-actors .stage-character { width: min(43vw,240px); }
   .scene-credit { display: none; }
   .story-progress { font-size: 10px; margin-bottom: 7px; }
-  .dialogue-panel { min-height: 142px; padding: 24px 38px; border-width: 14px; border-image-width: 14px 19px; }
+  .dialogue-panel { min-height: 142px; padding: 19px 22px 38px; border-width: 14px; border-image-width: 14px 19px; }
   .dialogue-ornament { display: none; }
   .dialogue-text { font-size: 15px; line-height: 1.58; }
+  .dialogue-content { gap: 5px; }
+  .speaker-name { padding: 4px 15px; font-size: 12px; }
   .dialogue-hint { right: 16px; bottom: 10px; font-size: 9px; }
   .dialogue-hint b { width: 19px; height: 19px; }
   .story-controls > button { font-size: 11px; }
@@ -258,6 +286,15 @@ h1, h2, h3, p { margin-top: 0; }
   .ending-card { padding: 30px 20px; }
   .ending-card .title-actions { flex-direction: column; }
   .ending-card .button { width: 100%; }
+}
+@media (max-width: 360px) {
+  .story-screen { grid-template-rows: minmax(270px,42svh) auto 48px; }
+  .scene-art { min-height: 270px; }
+  .dialogue-panel { padding-inline: 17px; }
+  .dialogue-text { font-size: 14px; }
+  .story-controls { gap: 8px; padding-inline: 10px; }
+  .story-controls > button { font-size: 10px; padding-inline: 4px; }
+  .scene-dots { gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }

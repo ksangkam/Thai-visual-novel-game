@@ -23,6 +23,7 @@ const state = {
   lineIndex: Number(localStorage.getItem('plai-ngam-line') || 0),
   score: Number(localStorage.getItem('plai-ngam-score') || 0),
   answered: JSON.parse(localStorage.getItem('plai-ngam-answered') || '{}'),
+  choiceOrders: JSON.parse(localStorage.getItem('plai-ngam-choice-orders') || '{}'),
   quizIndex: Number(localStorage.getItem('plai-ngam-quiz-index') || 0),
   quizAnswers: JSON.parse(localStorage.getItem('plai-ngam-quiz-answers') || '{}'),
   quizScore: Number(localStorage.getItem('plai-ngam-quiz-score') || 0),
@@ -42,6 +43,14 @@ function image(path) { return new URL(`${ART}/${path}`, document.baseURI).href; 
 function currentScene() { return scenes[state.sceneIndex]; }
 function currentDialogue() { return currentScene().dialogues[state.lineIndex]; }
 function sceneNumber(scene = currentScene()) { return String(scene.sceneOrder).padStart(2, '0'); }
+function shuffledOptionIds(options) {
+  const ids = options.map((option) => option.optionId);
+  for (let index = ids.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [ids[index], ids[swapIndex]] = [ids[swapIndex], ids[index]];
+  }
+  return ids;
+}
 
 function renderMenu() {
   state.screen = 'menu';
@@ -70,12 +79,14 @@ function renderVocabularyDrawer() {
 
 function renderStage(scene, dialogue) {
   const speaker = dialogue?.speaker;
+  const focusCharacter = speaker === 'narrator' && scene.sceneId === 'scene02' ? 'khunchang' : speaker;
   const backgroundPath = scene.backgroundPath || `assets/backgrounds/scenes/${scene.background}.webp`;
   const featuredPath = scene.eventCG ? `assets/backgrounds/cg/${scene.eventCG}.webp` : backgroundPath;
   const showSprites = !scene.eventCG && scene.sceneId !== 'scene06';
+  const fitCharacterFrame = ['scene02', 'scene04', 'scene07'].includes(scene.sceneId);
   const actorIds = scene.characters.filter((id) => id !== 'phlai_ngam' || scene.sceneOrder > 1);
   const actorLayout = actorIds.length === 2 ? 'two-actors' : actorIds.length === 1 ? 'one-actor' : 'three-actors';
-  return `<div class="scene-art ${scene.eventCG ? 'has-event-cg' : ''}">
+  return `<div class="scene-art ${scene.eventCG ? 'has-event-cg' : ''} ${fitCharacterFrame ? 'fit-character-frame' : ''} ${scene.sceneId === 'scene02' ? 'scene-focus-scene02' : ''}">
     <img class="scene-backdrop" src="${image(featuredPath)}" alt="" aria-hidden="true" />
     ${scene.eventCG
       ? `<img class="scene-image event-cg" src="${image(featuredPath)}" alt="ภาพเหตุการณ์: ${esc(scene.title)}" />`
@@ -89,7 +100,7 @@ function renderStage(scene, dialogue) {
       const place = scene.positions?.[id] || '';
       const slot = place.includes('ซ้าย') ? 'left' : place.includes('ขวา') || place.includes('ขอบ') ? 'right' : place.includes('กลาง') || place.includes('ล่าง') ? 'center' : place.includes('ฝัน') ? 'left' : actors.length === 1 ? 'center' : index === 0 ? 'left' : 'right';
       const isBackground = /ฉากหลัง|ด้านหลัง|ฝัน/.test(place);
-      return path ? `<img class="stage-character slot-${slot} ${isBackground ? 'is-background' : ''} ${speaker === id ? 'is-speaking' : ''}" src="${image(path)}" alt="${esc(character.thaiName)}" />` : '';
+      return path ? `<img class="stage-character slot-${slot} ${isBackground ? 'is-background' : ''} ${focusCharacter === id ? 'is-speaking' : ''}" src="${image(path)}" alt="${esc(character.thaiName)}" />` : '';
     }).join('')}</div>` : ''}
     <div class="scene-credit">${esc(scene.timeOfDay)} <i></i> ${esc(scene.atmosphere)}</div>
   </div>`;
@@ -101,10 +112,16 @@ function renderChoice(choice) {
   const answer = selected || state.answered[choice.choiceId];
   const showFeedback = Boolean(answer);
   const result = answer === choice.correctAnswer;
-  return `<section class="choice-sheet" aria-label="คำถามประจำฉาก"><div class="choice-heading"><span>ชวนคิด</span><h2>${esc(choice.question)}</h2></div><div class="choice-options">${choice.options.map((option) => {
+  if (!state.choiceOrders[choice.choiceId]) {
+    state.choiceOrders[choice.choiceId] = shuffledOptionIds(choice.options);
+    persist();
+  }
+  const optionsById = Object.fromEntries(choice.options.map((option) => [option.optionId, option]));
+  const orderedOptions = state.choiceOrders[choice.choiceId].map((optionId) => optionsById[optionId]).filter(Boolean);
+  return `<section class="choice-sheet" aria-label="คำถามประจำฉาก"><div class="choice-heading"><span>ชวนคิด</span><h2>${esc(choice.question)}</h2></div><div class="choice-options">${orderedOptions.map((option, index) => {
     const isCorrect = option.optionId === choice.correctAnswer;
     const isSelected = option.optionId === answer;
-    return `<button class="choice-option ${showFeedback && isCorrect ? 'is-correct' : ''} ${showFeedback && isSelected && !isCorrect ? 'is-wrong' : ''}" data-action="answer" data-option="${esc(option.optionId)}" ${showFeedback || alreadyAnswered ? 'disabled' : ''}><span>${esc(option.optionId)}</span>${esc(option.text)}</button>`;
+    return `<button class="choice-option ${showFeedback && isCorrect ? 'is-correct' : ''} ${showFeedback && isSelected && !isCorrect ? 'is-wrong' : ''}" data-action="answer" data-option="${esc(option.optionId)}" ${showFeedback || alreadyAnswered ? 'disabled' : ''}><span>${index + 1}</span>${esc(option.text)}</button>`;
   }).join('')}</div>${showFeedback ? `<p class="choice-feedback ${result ? 'feedback-good' : 'feedback-corrective'}">${esc(result ? choice.feedback.correct : choice.feedback.incorrect)}<br /><small>${esc(choice.feedback.explanation)}</small></p>` : ''}<button class="button button-primary continue-after-choice" data-action="next-scene" ${showFeedback ? '' : 'disabled'}>${state.sceneIndex === scenes.length - 1 ? 'ทำแบบทบทวนต่อ' : 'ไปฉากถัดไป'}</button></section>`;
 }
 
@@ -117,7 +134,7 @@ function renderStory() {
   const progress = ((scene.sceneOrder - 1 + (state.lineIndex + 1) / scene.dialogues.length) / scenes.length) * 100;
   app.innerHTML = `<section class="story-screen">${renderStage(scene, dialogue)}<div class="story-lower">
     <div class="story-progress"><div class="progress-rail"><span style="width:${progress}%"></span></div><span>เรื่องราว ${sceneNumber(scene)} / 08</span></div>
-    ${choice ? renderChoice(choice) : `<button class="dialogue-panel" data-action="advance" aria-label="บทถัดไป"><span class="dialogue-ornament" aria-hidden="true">❧</span><span class="speaker-name">${esc(names[dialogue.speaker] || dialogue.speaker)}</span><span class="dialogue-text">${esc(dialogue.text)}</span><span class="dialogue-hint">แตะเพื่ออ่านต่อ <b>↵</b></span></button>`}
+    ${choice ? renderChoice(choice) : `<button class="dialogue-panel" data-action="advance" aria-label="บทถัดไป"><span class="dialogue-ornament" aria-hidden="true">❧</span><span class="dialogue-content"><span class="speaker-name">${esc(names[dialogue.speaker] || dialogue.speaker)}</span><span class="dialogue-text">${esc(dialogue.text)}</span></span><span class="dialogue-hint">แตะเพื่ออ่านต่อ <b>↵</b></span></button>`}
   </div><footer class="story-controls"><button data-action="menu">หน้าแรก</button><div class="scene-dots">${scenes.map((item, index) => `<button class="scene-dot ${index === state.sceneIndex ? 'active' : ''} ${index < state.sceneIndex ? 'visited' : ''}" data-action="go-scene" data-index="${index}" aria-label="ไปฉาก ${index + 1}"></button>`).join('')}</div><button data-action="vocabulary">คำศัพท์</button></footer>${state.drawer === 'vocabulary' ? renderVocabularyDrawer() : ''}</section>`;
 }
 
@@ -128,6 +145,7 @@ function persist() {
   localStorage.setItem('plai-ngam-quiz-index', String(state.quizIndex));
   localStorage.setItem('plai-ngam-score', String(state.score));
   localStorage.setItem('plai-ngam-answered', JSON.stringify(state.answered));
+  localStorage.setItem('plai-ngam-choice-orders', JSON.stringify(state.choiceOrders));
   localStorage.setItem('plai-ngam-quiz-answers', JSON.stringify(state.quizAnswers));
   localStorage.setItem('plai-ngam-quiz-score', String(state.quizScore));
 }
@@ -202,7 +220,7 @@ app.addEventListener('click', (event) => {
   if (action === 'advance') advance();
   if (action === 'next-scene') goNextScene();
   if (action === 'go-scene') { state.sceneIndex = Number(button.dataset.index); state.lineIndex = 0; state.choiceAnswer = null; state.drawer = null; persist(); renderStory(); }
-  if (action === 'restart') { state.sceneIndex = 0; state.lineIndex = 0; state.score = 0; state.quizScore = 0; state.quizIndex = 0; state.quizAnswers = {}; state.answered = {}; state.choiceAnswer = null; state.drawer = null; persist(); renderStory(); }
+  if (action === 'restart') { state.sceneIndex = 0; state.lineIndex = 0; state.score = 0; state.quizScore = 0; state.quizIndex = 0; state.quizAnswers = {}; state.answered = {}; state.choiceOrders = {}; state.choiceAnswer = null; state.drawer = null; persist(); renderStory(); }
   if (action === 'answer') {
     const choice = choices[currentScene().choiceId];
     if (!choice || Object.hasOwn(state.answered, choice.choiceId)) return;
